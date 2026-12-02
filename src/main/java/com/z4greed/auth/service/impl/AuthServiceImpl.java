@@ -57,7 +57,8 @@ public class AuthServiceImpl implements AuthService {
     private void createUser(RegisterRequestDto requestDto) {
         RoleEntity roleEntity = this.roleRepository.findByCode("CUSTOMER").orElseThrow();
         String email = requestDto.email().toLowerCase();
-        String passwordHash = this.passwordEncoder.encode(requestDto.password());
+        String password = requestDto.password();
+        String passwordHash = this.passwordEncoder.encode(password);
 
         UserEntity userEntity = UserEntity.builder()
                 .email(email)
@@ -74,8 +75,10 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public TokenResponseDto login(LoginRequestDto requestDto) {
-        UserEntity userEntity = this.findUser(requestDto.email());
-        this.validateCredentials(userEntity, requestDto.password());
+        String email = requestDto.email();
+        String password = requestDto.password();
+        UserEntity userEntity = this.findUser(email);
+        this.validateCredentials(userEntity, password);
         return this.createToken(userEntity);
     }
 
@@ -86,7 +89,8 @@ public class AuthServiceImpl implements AuthService {
 
     private void validateCredentials(UserEntity userEntity, String password) {
         Boolean invalidStatus = userEntity.getStatus() != UserStatusEnum.ACTIVE;
-        Boolean invalidPassword = !this.passwordEncoder.matches(password, userEntity.getPasswordHash());
+        String passwordHash = userEntity.getPasswordHash();
+        Boolean invalidPassword = !this.passwordEncoder.matches(password, passwordHash);
         if (invalidStatus || invalidPassword) {
             throw new BusinessException(ErrorCodeEnum.INVALID_CREDENTIALS);
         }
